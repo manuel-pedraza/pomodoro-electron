@@ -1,0 +1,44 @@
+{
+  "name": "ripe",
+  "productName": "Ripe",
+  "version": "0.1.0",
+  "description": "A Pomodoro timer that schedules your day: plan tasks in pomodoros and see on the clock when each one will be done.",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/manuel-pedraza/pomodoro-electron.git"
+  },
+  "homepage": "https://github.com/manuel-pedraza/pomodoro-electron",
+  "main": "./out/main/index.js",
+  "author": "",
+  "license": "MIT",
+  "private": true,
+  "scripts": {
+    "dev": "electron-vite dev",
+    "build": "bun run typecheck && electron-vite build",
+    "preview": "electron-vite preview",
+    "typecheck": "tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.web.json && tsc --noEmit -p tsconfig.test.json",
+    "dist": "bun run build && electron-builder --publish never",
+    "dist:win": "bun run build && electron-builder --win --publish never",
+    "dist:mac": "bun run build && electron-builder --mac --publish never",
+    "dist:linux": "bun run build && electron-builder --linux --publish never",
+    "icon": "bun scripts/make-icon.ts",
+    "test": "bun test"
+  },
+  "dependencies": {
+    "electron-updater": "^6.8.11",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.4.5",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "electron": "^45.7.0",
+    "electron-builder": "^26.18.0",
+    "electron-vite": "^6.0.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.3"
+  }
+}

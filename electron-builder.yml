@@ -1,0 +1,48 @@
+appId: dev.ripe.app
+productName: Ripe
+directories:
+  buildResources: build
+  output: dist
+files:
+  - out/**
+  - package.json
+  - '!**/*.map'
+asarUnpack: []
+
+# Auto-update feed + where CI uploads installers.
+publish:
+  provider: github
+  owner: manuel-pedraza
+  repo: pomodoro-electron
+  releaseType: draft
+
+win:
+  target:
+    - target: nsis
+      arch: [x64, arm64]
+  artifactName: ${productName}-Setup-${version}-${arch}.${ext}
+  # Signing: set CSC_LINK / CSC_KEY_PASSWORD (or Azure Trusted Signing) in CI. Unsigned builds work
+  # but SmartScreen shows "Windows protected your PC" until the publisher builds reputation.
+
+nsis:
+  oneClick: true
+  perMachine: false
+  deleteAppDataOnUninstall: false
+
+mac:
+  target:
+    - target: dmg
+      arch: [universal]
+    - target: zip # electron-updater on macOS updates from the zip, not the dmg
+      arch: [universal]
+  category: public.app-category.productivity
+  hardenedRuntime: true
+  # Signing + notarization run automatically when CSC_LINK, CSC_KEY_PASSWORD,
+  # APPLE_ID, APPLE_APP_SPECIFIC_PASSWORD and APPLE_TEAM_ID are set.
+
+dmg:
+  artifactName: ${productName}-${version}-mac.${ext}
+
+linux:
+  target: [AppImage]
+  category: Utility
