@@ -19,19 +19,44 @@ jobs:
         os: [windows-latest, macos-latest]
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: oven-sh/setup-bun@v2
       - run: bun install --frozen-lockfile
       - run: bun test
       - run: bun run build
       - name: Package and publish
-        run: bunx electron-builder --publish always
+        shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          # Optional signing. Leave the secrets unset to ship unsigned builds while testing.
-          CSC_LINK: ${{ matrix.os == 'macos-latest' && secrets.MAC_CSC_LINK || secrets.WIN_CSC_LINK }}
-          CSC_KEY_PASSWORD: ${{ matrix.os == 'macos-latest' && secrets.MAC_CSC_KEY_PASSWORD || secrets.WIN_CSC_KEY_PASSWORD }}
+          # Optional signing. Leave the secrets unset to ship unsigned builds.
+          MAC_CSC_LINK: ${{ secrets.MAC_CSC_LINK }}
+          MAC_CSC_KEY_PASSWORD: ${{ secrets.MAC_CSC_KEY_PASSWORD }}
+          WIN_CSC_LINK: ${{ secrets.WIN_CSC_LINK }}
+          WIN_CSC_KEY_PASSWORD: ${{ secrets.WIN_CSC_KEY_PASSWORD }}
           APPLE_ID: ${{ secrets.APPLE_ID }}
           APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
-          CSC_IDENTITY_AUTO_DISCOVERY: ${{ secrets.MAC_CSC_LINK != '' && 'true' || 'false' }}
+        # A secret that isn't set arrives as an empty string, and electron-builder treats an
+        # empty CSC_LINK as a path (fails with "<project dir> not a file"). So only export
+        # signing variables that actually have a value.
+        run: |
+          if [ "$RUNNER_OS" = "macOS" ]; then
+            link="$MAC_CSC_LINK"; pass="$MAC_CSC_KEY_PASSWORD"
+          else
+            link="$WIN_CSC_LINK"; pass="$WIN_CSC_KEY_PASSWORD"
+          fi
+          unset MAC_CSC_LINK MAC_CSC_KEY_PASSWORD WIN_CSC_LINK WIN_CSC_KEY_PASSWORD
+
+          if [ -n "$link" ]; then
+            export CSC_LINK="$link" CSC_KEY_PASSWORD="$pass"
+            echo "Code signing: on"
+          else
+            export CSC_IDENTITY_AUTO_DISCOVERY=false
+            echo "Code signing: off (no certificate secret), building unsigned"
+          fi
+
+          for v in APPLE_ID APPLE_APP_SPECIFIC_PASSWORD APPLE_TEAM_ID; do
+            [ -n "${!v}" ] || unset "$v"
+          done
+
+          bunx electron-builder --publish always
