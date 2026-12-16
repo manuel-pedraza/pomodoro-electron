@@ -1,7 +1,7 @@
 {
   "name": "ripe",
   "productName": "Ripe",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "A Pomodoro timer that schedules your day: plan tasks in pomodoros and see on the clock when each one will be done.",
   "repository": {
     "type": "git",
