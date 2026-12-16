@@ -2,7 +2,8 @@ name: Release
 
 # Release = bump version, push a tag:
 #   bun pm version patch && git push --follow-tags
-# Each OS builds its installers and uploads them to the same draft GitHub Release.
+# 1. `draft` creates one draft GitHub Release for the tag.
+# 2. Each OS builds its installers and uploads them into that same draft.
 # Review the draft, then click Publish: installed apps pick it up through electron-updater.
 on:
   push:
@@ -12,7 +13,26 @@ permissions:
   contents: write
 
 jobs:
+  # Without this, both build jobs look for a draft at the same moment, find none, and each
+  # create their own: you get two drafts with half the files each.
+  draft:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Create the draft release (if it doesn't exist yet)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          # `gh release list` includes drafts (`gh release view <tag>` does not), so re-runs reuse the draft.
+          if gh release list --limit 100 --json tagName --jq '.[].tagName' | grep -qx "$TAG"; then
+            echo "Draft for $TAG already exists"
+          else
+            gh release create "$TAG" --draft --verify-tag --title "${TAG#v}" --generate-notes
+          fi
+
   release:
+    needs: draft
     strategy:
       fail-fast: false
       matrix:
